@@ -1216,6 +1216,7 @@ def _render_result(result: dict) -> None:
 
     # 图表
     st.subheader("📈 趋势 / 归因图表")
+    st.caption("💡 建议在**电脑**上查看图表；手机端因屏幕/渲染限制，图表有时显示不出来（其他表格、筛选、设置手机都能正常用）。")
     if result.get("chart1") is None and result.get("chart2") is None:
         st.caption("图表需要：日期列 + 消耗列 + ROI列（图一）；至少一个中间指标列或ROI列（图二）。可在上方「图表指标映射」配置。")
     else:
