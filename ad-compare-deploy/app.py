@@ -597,7 +597,17 @@ def _build_chart_html(opt1: dict, opt2: dict | None, height: int) -> str:
         c2 = echarts.init(document.getElementById('c2'));
         c2.setOption(opt2);
     }}
-    window.addEventListener('resize', function(){{ c1.resize(); if(c2){{c2.resize();}} }});
+    function _resizeAll(){{ try{{c1.resize();}}catch(e){{}} if(c2){{try{{c2.resize();}}catch(e){{}}}} }}
+    window.addEventListener('resize', _resizeAll);
+    // 移动端首次渲染时容器宽度常未就绪，延时 + load + ResizeObserver 兜底重画
+    window.addEventListener('load', _resizeAll);
+    setTimeout(_resizeAll, 200);
+    setTimeout(_resizeAll, 600);
+    if(window.ResizeObserver){{
+        var ro = new ResizeObserver(function(){{ _resizeAll(); }});
+        ro.observe(document.getElementById('c1'));
+        if(document.getElementById('c2')){{ ro.observe(document.getElementById('c2')); }}
+    }}
     </script>
     """
 
@@ -710,9 +720,29 @@ def main() -> None:
     st.title("📊 广告测试对比看板（导入版）")
     st.caption("不连接 XMP：上传 Excel/CSV，按自定义关键词分组、自定义时间段做对比；带两张离线趋势/归因图。默认模拟数据演示。")
 
+    with st.expander("🔒 数据安全 & 如何下载到本机使用（数据不出你的电脑）", expanded=False):
+        st.markdown(
+            "**这个看板不连接任何投放平台，也不联网**——连图表用的 ECharts 都是本地打包的，全程没有任何外发请求。"
+        )
+        st.markdown(
+            "**数据生命周期：** 你上传的 Excel/CSV 只在「本次会话的内存」里处理——"
+            "**不写磁盘、不上传云端，关闭页面即清除**，下次打开需重新上传。"
+        )
+        st.markdown("**想让数据绝对不出本机？把项目下载到本机运行即可（3 步）：**")
+        st.code(
+            "python3 -m venv .venv\n"
+            "source .venv/bin/activate        # Windows: .venv\\Scripts\\activate\n"
+            "pip install -r requirements.txt\n"
+            "streamlit run app.py",
+            language="bash",
+        )
+        st.markdown("打开 `http://localhost:8501`。**只要在本机运行，数据 100% 只留在你的电脑里。**")
+        st.caption("⚠️ 反之：若部署到 Streamlit Community Cloud 等云服务器，数据会先经网络传到那台服务器、在其临时内存里处理（代码不写盘、不持久化，会话结束/容器重启即清）——但物理上毕竟经过了第三方服务器与传输链路，要做到数据绝对不出本机，请勿部署上云。")
+
     # ---------------- 1. 数据导入 ----------------
     with st.sidebar:
         st.header("1️⃣ 数据导入")
+        st.caption("🔒 数据仅在本机内存处理：不上传云端、不保存、关闭即清除。")
         use_mock = st.toggle("使用内置模拟数据（演示）", value=True)
         uploaded = None
         if not use_mock:
